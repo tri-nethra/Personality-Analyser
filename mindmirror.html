@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MindMirror – Personality Analyser</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    /* ── CSS Variables ── */
+    :root {
+      --bg:        #0d0d14;
+      --surface:   #13131f;
+      --card:      #1a1a2e;
+      --border:    rgba(255,255,255,0.08);
+      --accent1:   #c084fc;   /* violet */
+      --accent2:   #38bdf8;   /* sky */
+      --accent3:   #fb7185;   /* rose */
+      --accent4:   #34d399;   /* emerald */
+      --text:      #e2e8f0;
+      --muted:     #94a3b8;
+      --radius:    14px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Starfield bg ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background:
+        radial-gradient(ellipse 60% 50% at 20% 10%, rgba(192,132,252,.12), transparent),
+        radial-gradient(ellipse 40% 40% at 80% 80%, rgba(56,189,248,.10), transparent);
+      pointer-events: none;
+    }
+
+    /* ── Header ── */
+    header {
+      text-align: center;
+      padding: 56px 24px 32px;
+      position: relative;
+    }
+    .logo-ring {
+      width: 70px; height: 70px;
+      border-radius: 50%;
+      border: 2px solid var(--accent1);
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 20px;
+      box-shadow: 0 0 28px rgba(192,132,252,.35);
+      font-size: 28px;
+      animation: pulse 3s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%,100% { box-shadow: 0 0 28px rgba(192,132,252,.35); }
+      50%      { box-shadow: 0 0 50px rgba(192,132,252,.6); }
+    }
+    h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2rem, 5vw, 3rem);
+      letter-spacing: -1px;
+      background: linear-gradient(135deg, var(--accent1), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .tagline {
+      color: var(--muted);
+      font-size: .95rem;
+      margin-top: 8px;
+      font-style: italic;
+    }
+
+    /* ── Main container ── */
+    main {
+      max-width: 740px;
+      margin: 0 auto;
+      padding: 0 20px 80px;
+    }
+
+    /* ── Progress bar ── */
+    .progress-wrap {
+      background: var(--surface);
+      border-radius: 99px;
+      height: 6px;
+      margin-bottom: 36px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--accent1), var(--accent2));
+      transition: width .5s ease;
+      width: 0%;
+    }
+    .progress-label {
+      text-align: right;
+      font-size: .8rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    /* ── Question Card ── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 36px 32px;
+      margin-bottom: 28px;
+      position: relative;
+      overflow: hidden;
+      animation: slideUp .4s ease both;
+    }
+    @keyframes slideUp {
+      from { opacity:0; transform: translateY(20px); }
+      to   { opacity:1; transform: translateY(0); }
+    }
+    .card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent1), var(--accent2));
+      border-radius: var(--radius) var(--radius) 0 0;
+    }
+
+    .q-number {
+      font-size: .75rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--accent1);
+      margin-bottom: 12px;
+    }
+    .q-text {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(1.1rem, 3vw, 1.35rem);
+      line-height: 1.55;
+      margin-bottom: 28px;
+    }
+
+    /* ── Options ── */
+    .options { display: grid; gap: 12px; }
+    .option-btn {
+      background: rgba(255,255,255,.04);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: .93rem;
+      padding: 14px 18px;
+      text-align: left;
+      cursor: pointer;
+      transition: background .25s, border-color .25s, transform .2s;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .option-btn:hover {
+      background: rgba(192,132,252,.12);
+      border-color: var(--accent1);
+      transform: translateX(4px);
+    }
+    .option-btn.selected {
+      background: rgba(192,132,252,.2);
+      border-color: var(--accent1);
+    }
+    .option-letter {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      background: rgba(192,132,252,.15);
+      display: flex; align-items: center; justify-content: center;
+      font-size: .8rem;
+      font-weight: 500;
+      color: var(--accent1);
+      flex-shrink: 0;
+    }
+
+    /* ── Nav buttons ── */
+    .nav-row {
+      display: flex; gap: 12px; justify-content: flex-end;
+      margin-top: 24px;
+    }
+    .btn {
+      padding: 12px 28px;
+      border-radius: 99px;
+      border: none;
+      font-family: 'DM Sans', sans-serif;
+      font-size: .93rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: opacity .2s, transform .2s;
+    }
+    .btn:active { transform: scale(.97); }
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .btn-ghost:hover { border-color: var(--accent2); color: var(--accent2); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent1), var(--accent2));
+      color: #fff;
+    }
+    .btn-primary:hover { opacity: .88; }
+    .btn:disabled { opacity: .35; cursor: not-allowed; }
+
+    /* ── Start screen ── */
+    #start-screen {
+      text-align: center;
+      padding: 20px 0 40px;
+    }
+    .trait-pills {
+      display: flex; flex-wrap: wrap; gap: 10px;
+      justify-content: center; margin: 32px 0;
+    }
+    .pill {
+      background: rgba(255,255,255,.06);
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      padding: 6px 16px;
+      font-size: .82rem;
+      color: var(--muted);
+    }
+    .start-desc {
+      color: var(--muted);
+      font-size: .95rem;
+      line-height: 1.7;
+      max-width: 480px;
+      margin: 0 auto 32px;
+    }
+
+    /* ── Result Screen ── */
+    #result-screen { display: none; animation: slideUp .5s ease; }
+
+    .result-hero {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 40px 32px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+    .result-hero::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(192,132,252,.15), transparent);
+    }
+    .result-emoji {
+      font-size: 64px;
+      display: block;
+      margin-bottom: 16px;
+      animation: bounce .6s ease;
+    }
+    @keyframes bounce {
+      0%   { transform: scale(0); }
+      60%  { transform: scale(1.15); }
+      100% { transform: scale(1); }
+    }
+    .result-type {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(1.8rem, 5vw, 2.5rem);
+      background: linear-gradient(135deg, var(--accent1), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .result-subtitle {
+      color: var(--muted);
+      margin-top: 6px;
+      font-size: .9rem;
+      font-style: italic;
+    }
+    .result-desc {
+      color: var(--text);
+      margin-top: 20px;
+      line-height: 1.75;
+      font-size: .95rem;
+    }
+
+    /* ── Trait Bars ── */
+    .traits-grid {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 32px;
+      margin-bottom: 24px;
+    }
+    .traits-grid h3 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.1rem;
+      margin-bottom: 22px;
+      color: var(--accent2);
+    }
+    .trait-row {
+      margin-bottom: 16px;
+    }
+    .trait-top {
+      display: flex; justify-content: space-between;
+      font-size: .83rem; margin-bottom: 6px;
+    }
+    .trait-name { color: var(--muted); }
+    .trait-val  { color: var(--text); font-weight: 500; }
+    .trait-bar  { height: 7px; background: rgba(255,255,255,.07); border-radius: 99px; overflow: hidden; }
+    .trait-fill {
+      height: 100%; border-radius: 99px;
+      width: 0;
+      transition: width 1s ease .2s;
+    }
+
+    /* ── Strengths & Tips ── */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    @media(max-width:540px){ .two-col { grid-template-columns: 1fr; } }
+
+    .info-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px 22px;
+    }
+    .info-card h4 {
+      font-size: .8rem;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+    .info-card ul { list-style: none; }
+    .info-card ul li {
+      font-size: .88rem;
+      color: var(--muted);
+      padding: 5px 0;
+      display: flex; gap: 8px; align-items: flex-start;
+      line-height: 1.5;
+    }
+    .info-card ul li::before { content: '▸'; flex-shrink: 0; }
+
+    .strengths h4 { color: var(--accent4); }
+    .strengths ul li::before { color: var(--accent4); }
+    .tips h4 { color: var(--accent3); }
+    .tips ul li::before { color: var(--accent3); }
+
+    .retake-btn {
+      width: 100%;
+      padding: 16px;
+      border-radius: 99px;
+      background: linear-gradient(135deg, var(--accent1), var(--accent3));
+      border: none;
+      color: #fff;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 1rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: opacity .2s;
+      margin-top: 8px;
+    }
+    .retake-btn:hover { opacity: .85; }
+
+    /* ── Responsive ── */
+    @media(max-width:480px){
+      .card { padding: 24px 20px; }
+      .traits-grid { padding: 22px 20px; }
+      .result-hero { padding: 30px 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo-ring">🪞</div>
+  <h1>MindMirror</h1>
+  <p class="tagline">Reflect. Discover. Understand.</p>
+</header>
+
+<main>
+
+  <!-- START SCREEN -->
+  <div id="start-screen">
+    <p class="start-desc">
+      Answer 10 simple questions honestly and MindMirror will reveal your dominant personality traits, strengths, and growth tips.
+    </p>
+    <div class="trait-pills">
+      <span class="pill">🌟 Openness</span>
+      <span class="pill">🔥 Conscientiousness</span>
+      <span class="pill">🎉 Extraversion</span>
+      <span class="pill">💛 Agreeableness</span>
+      <span class="pill">🌊 Neuroticism</span>
+    </div>
+    <button class="btn btn-primary" onclick="startQuiz()">Begin Your Journey →</button>
+  </div>
+
+  <!-- QUIZ SCREEN -->
+  <div id="quiz-screen" style="display:none;">
+    <div class="progress-label" id="progress-label">Question 1 of 10</div>
+    <div class="progress-wrap">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+    <div id="question-area"></div>
+    <div class="nav-row">
+      <button class="btn btn-ghost" id="prev-btn" onclick="prevQ()">← Back</button>
+      <button class="btn btn-primary" id="next-btn" onclick="nextQ()">Next →</button>
+    </div>
+  </div>
+
+  <!-- RESULT SCREEN -->
+  <div id="result-screen">
+    <div class="result-hero" id="result-hero"></div>
+    <div class="traits-grid">
+      <h3>Your Trait Profile</h3>
+      <div id="trait-bars"></div>
+    </div>
+    <div class="two-col">
+      <div class="info-card strengths">
+        <h4>💪 Strengths</h4>
+        <ul id="strengths-list"></ul>
+      </div>
+      <div class="info-card tips">
+        <h4>🌱 Growth Tips</h4>
+        <ul id="tips-list"></ul>
+      </div>
+    </div>
+    <button class="retake-btn" onclick="restart()">🔄 Retake the Quiz</button>
+  </div>
+
+</main>
+
+<script>
+/* ═══════════════════════════════════════════
+   DATA
+═══════════════════════════════════════════ */
+
+// Each question maps answers (index 0–3) to trait scores
+// Traits: O=Openness, C=Conscientiousness, E=Extraversion, A=Agreeableness, N=Neuroticism
+const questions = [
+  {
+    text: "When faced with a new problem, you usually…",
+    options: [
+      "Brainstorm creative and unusual solutions",
+      "Follow a tried-and-tested method carefully",
+      "Talk it through with friends or colleagues",
+      "Worry about what might go wrong first"
+    ],
+    weights: [
+      {O:3},        // brainstorm creative
+      {C:3},        // follow method
+      {E:3},        // talk it through
+      {N:3}         // worry
+    ]
+  },
+  {
+    text: "At a social gathering, you tend to…",
+    options: [
+      "Meet as many new people as possible",
+      "Stick to close friends and avoid crowds",
+      "Help the host organise and keep things running",
+      "Observe quietly and enjoy the ambience"
+    ],
+    weights: [
+      {E:3},
+      {N:2, A:1},
+      {C:2, A:1},
+      {O:2}
+    ]
+  },
+  {
+    text: "Your workspace is usually…",
+    options: [
+      "Organised with everything in its place",
+      "Creative clutter — you know where everything is!",
+      "Minimal and distraction-free",
+      "However it ends up — tidying isn't a priority"
+    ],
+    weights: [
+      {C:3},
+      {O:2, E:1},
+      {C:2, N:1},
+      {O:1}
+    ]
+  },
+  {
+    text: "When a friend is upset, you…",
+    options: [
+      "Listen carefully and offer emotional support",
+      "Give practical advice to fix the situation",
+      "Feel their emotions deeply yourself",
+      "Give them space to work it out"
+    ],
+    weights: [
+      {A:3},
+      {C:2, A:1},
+      {N:2, A:1},
+      {O:2}
+    ]
+  },
+  {
+    text: "How do you feel before a big presentation?",
+    options: [
+      "Excited — I love sharing ideas with others!",
+      "Nervous but well-prepared",
+      "Calm and confident",
+      "Very anxious and stressed"
+    ],
+    weights: [
+      {E:3},
+      {C:2, N:1},
+      {C:2, A:1},
+      {N:3}
+    ]
+  },
+  {
+    text: "In your free time, you prefer to…",
+    options: [
+      "Explore new hobbies or learn new skills",
+      "Relax with familiar activities you enjoy",
+      "Socialise with friends or attend events",
+      "Stay home in a cozy, quiet environment"
+    ],
+    weights: [
+      {O:3},
+      {C:2},
+      {E:3},
+      {N:1, A:1}
+    ]
+  },
+  {
+    text: "When someone criticises your work, you…",
+    options: [
+      "Take it constructively and look to improve",
+      "Feel hurt but try to move on quickly",
+      "Defend your choices and explain your thinking",
+      "Dwell on it for a long time"
+    ],
+    weights: [
+      {C:2, A:1},
+      {N:2, A:1},
+      {E:2, C:1},
+      {N:3}
+    ]
+  },
+  {
+    text: "On a group project, your natural role is…",
+    options: [
+      "Leader — I take charge and set direction",
+      "Planner — I create structure and timelines",
+      "Harmoniser — I keep everyone happy",
+      "Creative — I generate the ideas"
+    ],
+    weights: [
+      {E:3},
+      {C:3},
+      {A:3},
+      {O:3}
+    ]
+  },
+  {
+    text: "How often do you try something completely new?",
+    options: [
+      "All the time — I crave novelty!",
+      "Occasionally when I see a clear benefit",
+      "Rarely — I prefer the familiar",
+      "Almost never — change makes me uncomfortable"
+    ],
+    weights: [
+      {O:3},
+      {O:1, C:1},
+      {C:2},
+      {N:2}
+    ]
+  },
+  {
+    text: "By the end of a busy day, you feel…",
+    options: [
+      "Energised — interaction fills me with energy",
+      "Satisfied if I crossed everything off my list",
+      "Content and grateful for small things",
+      "Drained and in need of quiet time alone"
+    ],
+    weights: [
+      {E:3},
+      {C:3},
+      {A:2, O:1},
+      {N:2}
+    ]
+  }
+];
+
+// Personality types based on dominant trait
+const personalities = {
+  O: {
+    emoji: "🌌",
+    type: "The Visionary",
+    subtitle: "Imaginative · Curious · Open-minded",
+    desc: "You have a rich inner world and an endless appetite for ideas, art, and new experiences. You think outside the box naturally and often inspire those around you with fresh perspectives. Your curiosity is your superpower.",
+    strengths: ["Highly creative and innovative", "Embraces change with ease", "Strong aesthetic and artistic sense", "Intellectually curious and open"],
+    tips: ["Practice following through on ideas to completion", "Build routines to channel your creativity effectively", "Ground big ideas in practical steps"],
+    color: "#c084fc",
+    color2: "#818cf8"
+  },
+  C: {
+    emoji: "📐",
+    type: "The Architect",
+    subtitle: "Organised · Reliable · Goal-oriented",
+    desc: "You are disciplined, dependable, and driven. You set high standards for yourself and consistently work to meet them. People rely on you — and you rarely let them down. Your ability to plan and execute is extraordinary.",
+    strengths: ["Excellent time management skills", "Highly dependable and trustworthy", "Achieves long-term goals steadily", "Strong attention to detail"],
+    tips: ["Allow yourself flexibility — perfectionism can become a burden", "Make time for rest and play", "Practice delegating tasks to others"],
+    color: "#38bdf8",
+    color2: "#22d3ee"
+  },
+  E: {
+    emoji: "🎙️",
+    type: "The Catalyst",
+    subtitle: "Energetic · Social · Expressive",
+    desc: "You light up every room you enter. People are drawn to your warmth, energy, and enthusiasm. You thrive in social settings and naturally motivate others. Your confidence and communication skills are your greatest assets.",
+    strengths: ["Natural leader and communicator", "Builds connections effortlessly", "Brings energy and positivity", "Great at teamwork and collaboration"],
+    tips: ["Practice active listening as much as speaking", "Recharge with occasional quiet time", "Channel energy into focused deep work"],
+    color: "#fb7185",
+    color2: "#f472b6"
+  },
+  A: {
+    emoji: "🌻",
+    type: "The Empath",
+    subtitle: "Compassionate · Cooperative · Warm",
+    desc: "You have a rare gift: the ability to deeply understand and care for others. You create harmony wherever you go and make the people around you feel truly seen. Your kindness is your strength — and the world needs more of it.",
+    strengths: ["Deep empathy and emotional intelligence", "Natural peacemaker and mediator", "Loyal and trustworthy friend", "Brings teams together with warmth"],
+    tips: ["Learn to say no without guilt", "Set healthy personal boundaries", "Ensure your own needs are also met"],
+    color: "#34d399",
+    color2: "#6ee7b7"
+  },
+  N: {
+    emoji: "🌊",
+    type: "The Depth Diver",
+    subtitle: "Sensitive · Reflective · Introspective",
+    desc: "You feel things deeply — your emotions are vivid and real. This sensitivity gives you profound insight into human experience and makes you deeply empathetic. Learning to ride your emotional waves rather than resist them is your journey.",
+    strengths: ["Rich emotional depth and insight", "Highly perceptive and empathetic", "Strong self-awareness", "Motivated by deep personal meaning"],
+    tips: ["Develop a daily mindfulness or journaling practice", "Challenge anxious thoughts with facts", "Celebrate small wins to build confidence"],
+    color: "#f59e0b",
+    color2: "#fbbf24"
+  }
+};
+
+/* ═══════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════ */
+let current = 0;
+let answers = new Array(questions.length).fill(null);
+
+/* ═══════════════════════════════════════════
+   FUNCTIONS
+═══════════════════════════════════════════ */
+
+function startQuiz() {
+  document.getElementById('start-screen').style.display = 'none';
+  document.getElementById('quiz-screen').style.display = 'block';
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = questions[current];
+  const total = questions.length;
+
+  // Update progress
+  document.getElementById('progress-label').textContent = `Question ${current + 1} of ${total}`;
+  document.getElementById('progress-fill').style.width = `${((current + 1) / total) * 100}%`;
+
+  // Build card HTML
+  const letters = ['A','B','C','D'];
+  let optionsHTML = q.options.map((opt, i) => `
+    <button class="option-btn ${answers[current] === i ? 'selected' : ''}"
+            onclick="selectOption(${i})">
+      <span class="option-letter">${letters[i]}</span>
+      ${opt}
+    </button>
+  `).join('');
+
+  document.getElementById('question-area').innerHTML = `
+    <div class="card">
+      <div class="q-number">Question ${current + 1} · ${total - current - 1} remaining</div>
+      <div class="q-text">${q.text}</div>
+      <div class="options">${optionsHTML}</div>
+    </div>
+  `;
+
+  // Nav button states
+  document.getElementById('prev-btn').disabled = current === 0;
+  document.getElementById('next-btn').textContent =
+    current === total - 1 ? 'See Results ✨' : 'Next →';
+}
+
+function selectOption(index) {
+  answers[current] = index;
+  // Re-render to show selected state
+  document.querySelectorAll('.option-btn').forEach((btn, i) => {
+    btn.classList.toggle('selected', i === index);
+  });
+}
+
+function nextQ() {
+  if (answers[current] === null) {
+    // Flash card to prompt selection
+    const card = document.querySelector('.card');
+    card.style.borderColor = '#fb7185';
+    setTimeout(() => card.style.borderColor = '', 600);
+    return;
+  }
+  if (current < questions.length - 1) {
+    current++;
+    renderQuestion();
+  } else {
+    showResults();
+  }
+}
+
+function prevQ() {
+  if (current > 0) { current--; renderQuestion(); }
+}
+
+function computeScores() {
+  const scores = { O: 0, C: 0, E: 0, A: 0, N: 0 };
+  answers.forEach((ans, qi) => {
+    if (ans === null) return;
+    const w = questions[qi].weights[ans];
+    for (const [trait, val] of Object.entries(w)) {
+      scores[trait] += val;
+    }
+  });
+  return scores;
+}
+
+function showResults() {
+  document.getElementById('quiz-screen').style.display = 'none';
+  document.getElementById('result-screen').style.display = 'block';
+
+  const scores = computeScores();
+  const maxScore = Math.max(...Object.values(scores));
+  const dominant = Object.entries(scores).find(([,v]) => v === maxScore)[0];
+  const p = personalities[dominant];
+
+  // Hero
+  document.getElementById('result-hero').innerHTML = `
+    <span class="result-emoji">${p.emoji}</span>
+    <div class="result-type">${p.type}</div>
+    <div class="result-subtitle">${p.subtitle}</div>
+    <p class="result-desc">${p.desc}</p>
+  `;
+
+  // Trait bars
+  const traitNames = { O:'Openness', C:'Conscientiousness', E:'Extraversion', A:'Agreeableness', N:'Emotional Sensitivity' };
+  const traitColors = { O:'#c084fc', C:'#38bdf8', E:'#fb7185', A:'#34d399', N:'#f59e0b' };
+  const maxPossible = 21; // rough max
+  let barsHTML = '';
+  for (const [key, name] of Object.entries(traitNames)) {
+    const pct = Math.min(100, Math.round((scores[key] / maxPossible) * 100));
+    barsHTML += `
+      <div class="trait-row">
+        <div class="trait-top">
+          <span class="trait-name">${name}</span>
+          <span class="trait-val">${pct}%</span>
+        </div>
+        <div class="trait-bar">
+          <div class="trait-fill" id="bar-${key}"
+               style="background: linear-gradient(90deg, ${traitColors[key]}, ${traitColors[key]}88);"></div>
+        </div>
+      </div>
+    `;
+  }
+  document.getElementById('trait-bars').innerHTML = barsHTML;
+
+  // Animate bars after render
+  requestAnimationFrame(() => {
+    for (const [key] of Object.entries(traitNames)) {
+      const pct = Math.min(100, Math.round((scores[key] / maxPossible) * 100));
+      document.getElementById(`bar-${key}`).style.width = pct + '%';
+    }
+  });
+
+  // Strengths & tips
+  document.getElementById('strengths-list').innerHTML =
+    p.strengths.map(s => `<li>${s}</li>`).join('');
+  document.getElementById('tips-list').innerHTML =
+    p.tips.map(t => `<li>${t}</li>`).join('');
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function restart() {
+  current = 0;
+  answers = new Array(questions.length).fill(null);
+  document.getElementById('result-screen').style.display = 'none';
+  document.getElementById('start-screen').style.display = 'block';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
